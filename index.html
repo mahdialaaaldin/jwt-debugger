@@ -1,0 +1,368 @@
+
+<!DOCTYPE html>
+<html lang="en" class="transition-colors duration-300">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional JWT Debugger</title>
+    <link rel="icon" type="image/svg+xml" href="https://onlineminitools.com/tools/jwt-decoder/logo.svg">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        .code-font {
+            font-family: 'Fira Code', monospace;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            transition: background 0.3s ease, border-color 0.3s ease;
+        }
+        .dark .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .token-input:focus {
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.5);
+        }
+        
+        .header-color { color: #e11d48; }
+        .dark .header-color { color: #fb7185; }
+        
+        .payload-color { color: #0284c7; }
+        .dark .payload-color { color: #38bdf8; }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        .dark ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .dark ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 bg-slate-50 dark:bg-[#0f172a] text-slate-800 dark:text-slate-200">
+
+    <div class="max-w-7xl mx-auto">
+        <header class="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <img 
+                    src="https://onlineminitools.com/tools/jwt-decoder/logo.svg" 
+                    alt="JWT Logo" 
+                    class="w-12 h-12 object-contain"
+                    onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+                >
+                <svg class="w-10 h-10 text-indigo-500 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                </svg>
+                <div>
+                    <h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-3">
+                        JWT Debugger
+                    </h1>
+                    <p class="text-slate-500 dark:text-slate-400 mt-1">Decode and analyze JSON Web Tokens locally in your browser.</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3 self-end md:self-center">
+                <button 
+                    id="themeToggle" 
+                    class="p-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700 hover:bg-slate-300 dark:hover:bg-slate-700 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    aria-label="Toggle visual theme"
+                >
+                    <!-- Sun Icon -->
+                    <svg id="sunIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-11.314l.707.707m11.314 11.314l.707-.707M12 7a5 5 0 110 10 5 5 0 010-10z"></path>
+                    </svg>
+                    <!-- Moon Icon -->
+                    <svg id="moonIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                    </svg>
+                </button>
+                <div id="status-badge" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-700 uppercase tracking-wider">
+                    Waiting for input
+                </div>
+            </div>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <section class="flex flex-col gap-4">
+                <div class="glass-panel p-6 rounded-2xl shadow-xl flex-grow flex flex-col">
+                    <label for="tokenInput" class="block text-sm font-medium text-slate-600 dark:text-slate-300 mb-3 uppercase tracking-widest">Encoded Token</label>
+                    <textarea 
+                        id="tokenInput" 
+                        spellcheck="false"
+                        class="token-input w-full flex-grow min-h-[300px] lg:min-h-[500px] bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-4 text-sm code-font leading-relaxed focus:outline-none focus:border-indigo-500 transition-all resize-none text-slate-900 dark:text-slate-100"
+                        placeholder="Paste your eyJhbGci... token here"></textarea>
+                    
+                    <div class="mt-4 flex justify-between items-center">
+                        <div class="flex gap-4">
+                            <button id="pasteBtn" class="flex items-center gap-2 text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors font-medium">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                                Paste from Clipboard
+                            </button>
+                            <button id="clearBtn" class="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-white transition-colors">Clear Input</button>
+                        </div>
+                        <span class="text-[10px] text-slate-400 dark:text-slate-600 font-mono">ENCODED BASE64URL</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="flex flex-col gap-6">
+                
+                <!-- Header Block -->
+                <div class="glass-panel rounded-2xl shadow-xl overflow-hidden">
+                    <div class="px-6 py-3 border-b border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/50 flex justify-between items-center">
+                        <h2 class="text-xs font-bold uppercase tracking-widest header-color">Header</h2>
+                        <div class="flex items-center gap-3">
+                            <button onclick="copyToClipboard('headerOutput', this)" class="text-[10px] bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 px-2 py-1 rounded transition-colors flex items-center gap-1">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                Copy
+                            </button>
+                            <span class="text-[10px] text-slate-400 dark:text-slate-500 font-mono">ALGORITHM & TOKEN TYPE</span>
+                        </div>
+                    </div>
+                    <pre id="headerOutput" class="p-6 code-font text-sm whitespace-pre-wrap overflow-x-auto min-h-[100px] text-slate-800 dark:text-slate-100"></pre>
+                </div>
+
+                <!-- Payload Block -->
+                <div class="glass-panel rounded-2xl shadow-xl overflow-hidden">
+                    <div class="px-6 py-3 border-b border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/50 flex justify-between items-center">
+                        <h2 class="text-xs font-bold uppercase tracking-widest payload-color">Payload</h2>
+                        <div class="flex items-center gap-3">
+                            <button onclick="copyToClipboard('payloadOutput', this)" class="text-[10px] bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 px-2 py-1 rounded transition-colors flex items-center gap-1">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                Copy
+                            </button>
+                            <span class="text-[10px] text-slate-400 dark:text-slate-500 font-mono">DATA & CLAIMS</span>
+                        </div>
+                    </div>
+                    <div id="payloadContainer" class="p-6">
+                        <pre id="payloadOutput" class="code-font text-sm whitespace-pre-wrap overflow-x-auto text-slate-800 dark:text-slate-100"></pre>
+                        <div id="timestampHints" class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700 hidden">
+                            <h3 class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase mb-2">Timestamp Interpretation</h3>
+                            <div id="hintList" class="space-y-2 text-xs"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Signature Notification -->
+                <div class="glass-panel rounded-2xl shadow-xl p-6 border-l-4 border-indigo-500">
+                    <div class="flex items-start gap-4">
+                        <div class="p-2 bg-indigo-500/10 rounded-lg text-indigo-600 dark:text-indigo-400">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-semibold text-slate-900 dark:text-white">Signature Integrity</h4>
+                            <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">This tool decodes the content. To fully verify a JWT, you must validate the signature against the issuer's public key (RS256) or shared secret (HS256) on your backend.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+
+        <footer class="mt-12 text-center text-slate-400 dark:text-slate-500 text-xs">
+            Built with Privacy: This tool runs entirely in your browser. No token data is sent to any server.
+        </footer>
+    </div>
+
+    <script>
+        const tokenInput = document.getElementById('tokenInput');
+        const headerOutput = document.getElementById('headerOutput');
+        const payloadOutput = document.getElementById('payloadOutput');
+        const statusBadge = document.getElementById('status-badge');
+        const clearBtn = document.getElementById('clearBtn');
+        const pasteBtn = document.getElementById('pasteBtn');
+        const hintList = document.getElementById('hintList');
+        const timestampHints = document.getElementById('timestampHints');
+
+        const themeToggleBtn = document.getElementById('themeToggle');
+        const sunIcon = document.getElementById('sunIcon');
+        const moonIcon = document.getElementById('moonIcon');
+
+        function initializeTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            
+            if (savedTheme === 'dark' || (!savedTheme && systemPrefersDark)) {
+                document.documentElement.classList.add('dark');
+                sunIcon.classList.remove('hidden');
+                moonIcon.classList.add('hidden');
+            } else {
+                document.documentElement.classList.remove('dark');
+                sunIcon.classList.add('hidden');
+                moonIcon.classList.remove('hidden');
+            }
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+                sunIcon.classList.add('hidden');
+                moonIcon.classList.remove('hidden');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+                sunIcon.classList.remove('hidden');
+                moonIcon.classList.add('hidden');
+            }
+        });
+
+        // Initialize theme instantly
+        initializeTheme();
+
+        function copyToClipboard(elementId, btn) {
+            const text = document.getElementById(elementId).textContent;
+            if (!text) return;
+
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    const originalContent = btn.innerHTML;
+                    btn.innerHTML = `
+                        <svg class="w-3 h-3 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        <span class="text-green-500">Copied!</span>
+                    `;
+                    setTimeout(() => { btn.innerHTML = originalContent; }, 2000);
+                }
+            } catch (err) {
+                console.error('Fallback copy failed', err);
+            }
+            
+            document.body.removeChild(textArea);
+        }
+
+        async function pasteFromClipboard() {
+            try {
+                const text = await navigator.clipboard.readText();
+                tokenInput.value = text;
+                processToken();
+            } catch (err) {
+                const message = "Could not access clipboard directly. Please use Ctrl+V (or Cmd+V) to paste into the box.";
+                console.warn(message, err);
+                tokenInput.placeholder = message;
+                tokenInput.focus();
+            }
+        }
+
+        function base64UrlDecode(str) {
+            try {
+                str = str.replace(/-/g, '+').replace(/_/g, '/');
+                while (str.length % 4) {
+                    str += '=';
+                }
+                return decodeURIComponent(atob(str).split('').map(function(c) {
+                    return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+                }).join(''));
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function formatTimestamp(ts) {
+            const date = new Date(ts * 1000);
+            return date.toLocaleString() + ' (' + Intl.DateTimeFormat().resolvedOptions().timeZone + ')';
+        }
+
+        function processToken() {
+            const rawToken = tokenInput.value.trim();
+            hintList.innerHTML = '';
+            timestampHints.classList.add('hidden');
+
+            if (!rawToken) {
+                headerOutput.textContent = '';
+                payloadOutput.textContent = '';
+                statusBadge.textContent = 'Waiting for input';
+                statusBadge.className = 'px-4 py-1.5 rounded-full text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-700 uppercase tracking-wider';
+                return;
+            }
+
+            const parts = rawToken.split('.');
+            
+            if (parts.length !== 3) {
+                headerOutput.textContent = 'Invalid JWT structure. A JWT must have 3 parts separated by dots.';
+                payloadOutput.textContent = '';
+                statusBadge.textContent = 'Invalid Format';
+                statusBadge.className = 'px-4 py-1.5 rounded-full text-xs font-semibold bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-500/30 uppercase tracking-wider';
+                return;
+            }
+
+            const headerDecoded = base64UrlDecode(parts[0]);
+            const payloadDecoded = base64UrlDecode(parts[1]);
+
+            if (headerDecoded) {
+                try {
+                    const obj = JSON.parse(headerDecoded);
+                    headerOutput.textContent = JSON.stringify(obj, null, 4);
+                    headerOutput.classList.remove('text-red-500');
+                } catch (e) {
+                    headerOutput.textContent = 'Error parsing Header JSON: ' + headerDecoded;
+                    headerOutput.classList.add('text-red-500');
+                }
+            }
+
+            if (payloadDecoded) {
+                try {
+                    const obj = JSON.parse(payloadDecoded);
+                    payloadOutput.textContent = JSON.stringify(obj, null, 4);
+                    payloadOutput.classList.remove('text-red-500');
+
+                    const timeClaims = ['iat', 'exp', 'nbf', 'auth_time'];
+                    let foundTime = false;
+                    
+                    timeClaims.forEach(claim => {
+                        if (obj[claim] && typeof obj[claim] === 'number') {
+                            foundTime = true;
+                            const div = document.createElement('div');
+                            div.className = 'flex justify-between items-center text-slate-700 dark:text-slate-300';
+                            div.innerHTML = `<span class="font-bold text-indigo-600 dark:text-indigo-400">${claim}:</span> <span>${formatTimestamp(obj[claim])}</span>`;
+                            hintList.appendChild(div);
+                        }
+                    });
+
+                    if (foundTime) {
+                        timestampHints.classList.remove('hidden');
+                    }
+
+                    statusBadge.textContent = 'Valid JWT Format';
+                    statusBadge.className = 'px-4 py-1.5 rounded-full text-xs font-semibold bg-green-100 dark:bg-green-500/20 text-green-600 dark:text-green-400 border border-green-200 dark:border-green-500/30 uppercase tracking-wider';
+
+                } catch (e) {
+                    payloadOutput.textContent = 'Error parsing Payload JSON: ' + payloadDecoded;
+                    payloadOutput.classList.add('text-red-500');
+                }
+            }
+        }
+
+        tokenInput.addEventListener('input', processToken);
+        
+        clearBtn.addEventListener('click', () => {
+            tokenInput.value = '';
+            processToken();
+        });
+
+        pasteBtn.addEventListener('click', pasteFromClipboard);
+
+        window.addEventListener('paste', () => {
+            setTimeout(processToken, 10);
+        });
+    </script>
+</body>
+</html>
